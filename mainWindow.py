@@ -1,3 +1,6 @@
+import os
+import sys
+
 from PyQt6 import QtCore, QtGui
 from PyQt6.QtWidgets import *
 
@@ -15,7 +18,8 @@ class MainWindow(QMainWindow):
     def __init__(self, user_id=0):
         super().__init__()
         self.setWindowTitle("kinoPab — билеты в кинотеатры Москвы")
-        self.resize(1000, 920)
+        self.setWindowIcon(QtGui.QIcon(self.resource_path("resources/icons/kinoPab.ico")))
+        self.resize(1000, 650)
         self.user_id = user_id
         self.cart = []
 
@@ -39,6 +43,13 @@ class MainWindow(QMainWindow):
         self.main_widget.wid_about_user.save_btn.clicked.connect(self.save_user)
         self.main_widget.wid_about_user.pass_btn.clicked.connect(self.change_password)
 
+    def resource_path(self, relative_path):
+        try:
+            base_path = sys._MEIPASS
+        except Exception:
+            base_path = os.path.dirname(os.path.abspath(__file__))
+        return os.path.join(base_path, relative_path)
+
     # Каталог
     def show_films(self):
         self.pages = [
@@ -49,8 +60,8 @@ class MainWindow(QMainWindow):
         for movies in self.pages:
             page = QWidget()
             page_l = QVBoxLayout(page)
-            page_l.setContentsMargins(10, 10, 10, 10)
-            page_l.setSpacing(8)
+            page_l.setContentsMargins(6, 6, 6, 6)
+            page_l.setSpacing(5)
 
             for movie in movies:
                 page_l.addWidget(self.build_movie_card(movie))
@@ -67,29 +78,29 @@ class MainWindow(QMainWindow):
         card.setStyleSheet(
             "#movieCard { border: 1px solid #3a3a3a; border-radius: 8px; }"
         )
-        card.setFixedHeight(142)
+        card.setFixedHeight(100)
 
         card_l = QHBoxLayout(card)
-        card_l.setContentsMargins(8, 8, 10, 8)
-        card_l.setSpacing(14)
+        card_l.setContentsMargins(6, 4, 10, 4)
+        card_l.setSpacing(12)
 
         poster = QLabel()
-        poster.setFixedSize(84, 122)
+        poster.setFixedSize(52, 80)
         poster.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
         img_name = movie.get("poster_url") or "default.jpg"
-        pix = QtGui.QPixmap(f"resources/images/{img_name}")
+        pix = QtGui.QPixmap(self.resource_path(f"resources/images/{img_name}"))
         if pix.isNull():
             poster.setText("[нет изображения]")
         else:
             poster.setPixmap(pix.scaled(
-                84, 122,
+                52, 80,
                 QtCore.Qt.AspectRatioMode.KeepAspectRatio,
                 QtCore.Qt.TransformationMode.SmoothTransformation
             ))
         card_l.addWidget(poster)
 
         info_l = QVBoxLayout()
-        info_l.setSpacing(3)
+        info_l.setSpacing(0)
 
         title = QLabel(f"<b>{movie['title']}</b>")
         title_font = title.font()

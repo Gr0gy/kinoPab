@@ -1,11 +1,31 @@
 import os
+import sys
 import uuid
 
 import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
-load_dotenv()
+
+def _load_env():
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    candidates = []
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(sys.executable)
+        candidates.append(os.path.join(exe_dir, ".env"))
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.append(os.path.join(meipass, ".env"))
+    candidates.append(os.path.join(project_root, ".env"))
+
+    for path in candidates:
+        if os.path.exists(path):
+            load_dotenv(path, override=True)
+            return
+    load_dotenv()
+
+
+_load_env()
 
 
 class QwerysSql:

@@ -1,3 +1,6 @@
+import os
+import sys
+
 from PyQt6 import QtCore, QtGui
 from PyQt6.QtWidgets import *
 
@@ -15,8 +18,16 @@ SEAT_NAMES = {
 
 
 class SessionDialog(QDialog):
+    def resource_path(self, relative_path):
+        try:
+            base_path = sys._MEIPASS
+        except Exception:
+            base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        return os.path.join(base_path, relative_path)
+
     def __init__(self, movie, db_conn, reserved_seats=None, parent=None):
         super().__init__(parent)
+        self.setWindowIcon(QtGui.QIcon(self.resource_path("resources/icons/kinoPab.ico")))
         self.movie = movie
         self.db_conn = db_conn
         self.reserved_seats = reserved_seats or set()
@@ -31,7 +42,9 @@ class SessionDialog(QDialog):
 
         top = QHBoxLayout()
         poster = QLabel()
-        pix = QtGui.QPixmap(f"resources/images/{movie.get('poster_url') or 'default.jpg'}")
+        pix = QtGui.QPixmap(self.resource_path(
+            f"resources/images/{movie.get('poster_url') or 'default.jpg'}"
+        ))
         if not pix.isNull():
             poster.setPixmap(pix.scaled(
                 150, 200,

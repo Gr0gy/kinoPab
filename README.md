@@ -5,7 +5,8 @@
 ## Возможности
 
 - каталог из 6 фильмов с постерами: горизонтальные карточки по 5 на странице;
-- постраничная навигация «Назад / Вперёд»;
+- постраничная навигация кнопками `<<<` и `>>>`;
+- собственная иконка приложения;
 - выбор сеанса и свободного места;
 - корзина: добавление и удаление билетов, подсчёт суммы;
 - оформление заказа: запись в `orders`, `tickets` и `payments`;
@@ -33,11 +34,16 @@ kinoPab/
 │   ├── passEditDialog.py
 │   ├── sessionDialog.py
 │   └── cartDialog.py
-├── resources/images/
+├── resources/
+│   ├── images/
+│   └── icons/
+│       ├── kinoPab.ico
+│       └── kinoPab.png
 ├── sql/
 │   ├── create_db.sql
 │   └── reset_db.sql
 ├── .env.example
+├── build_exe.bat
 ├── requirements.txt
 └── README.md
 ```
@@ -74,6 +80,32 @@ kinoPab/
    ```bash
    python main.py
    ```
+
+## Сборка exe
+
+Установить PyInstaller (если ещё не установлен):
+
+```bash
+pip install pyinstaller
+```
+
+Собрать одним файлом без консольного окна (команда из `build_exe.bat`):
+
+```powershell
+pyinstaller --noconfirm --clean --onefile --windowed `
+  --add-data "resources/images;resources/images" `
+  --add-data "resources/icons;resources/icons" `
+  --add-data ".env;." `
+  --name "kinoPab" `
+  --icon="resources/icons/kinoPab.ico" `
+  main.py
+```
+
+Готовый файл: `dist\kinoPab.exe`.
+
+Постеры, иконка и `.env` упаковываются внутрь exe и находятся через
+`resource_path` (`sys._MEIPASS`). Если рядом с `kinoPab.exe` положить свой
+`.env`, приложение возьмёт настройки из него.
 
 ## Тестовые пользователи
 
