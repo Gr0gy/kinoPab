@@ -114,6 +114,18 @@ class QwerysSql:
             self.conn.autocommit = True
 
     # Авторизация
+    def register_user(self, email, phone, full_name, password):
+        sql = """
+            insert into users (email, phone, full_name, password_hash)
+            values (%s, %s, %s, %s)
+            returning user_id
+        """
+        try:
+            self.cursor.execute(sql, (email, phone, full_name, password))
+        except psycopg2.errors.UniqueViolation:
+            return None
+        return self.cursor.fetchone()["user_id"]
+
     def check_user(self, email, password):
         sql = """
             select user_id from users

@@ -43,3 +43,17 @@ class MainWidget(QWidget):
         self.mid.addWidget(self.scroll_area)
         self.mid.addWidget(self.wid_about_user)
         main_l.addLayout(self.mid)
+
+        # Постраничная навигация
+        self.page_widget = QWidget()
+        page_l = QHBoxLayout(self.page_widget)
+        page_l.setContentsMargins(0, 0, 0, 0)
+        page_l.addStretch()
+        self.back_btn = QPushButton("← Назад")
+        self.page_label = QLabel("1 / 1")
+        self.next_btn = QPushButton("Вперёд →")
+        page_l.addWidget(self.back_btn)
+        page_l.addWidget(self.page_label)
+        page_l.addWidget(self.next_btn)
+        page_l.addStretch()
+        main_l.addWidget(self.page_widget)

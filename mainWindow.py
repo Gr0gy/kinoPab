@@ -10,10 +10,12 @@ from ui_units.cartDialog import CartDialog
 
 
 class MainWindow(QMainWindow):
+    PER_PAGE = 5
+
     def __init__(self, user_id=0):
         super().__init__()
         self.setWindowTitle("kinoPab — билеты в кинотеатры Москвы")
-        self.resize(1000, 650)
+        self.resize(1000, 920)
         self.user_id = user_id
         self.cart = []
 
@@ -30,6 +32,8 @@ class MainWindow(QMainWindow):
         self.main_widget.act_about.triggered.connect(self.about_user_triggered)
         self.main_widget.act_catalog.triggered.connect(self.catalog_triggered)
         self.main_widget.act_logout.triggered.connect(self.logout_triggered)
+        self.main_widget.back_btn.clicked.connect(self.prev_page)
+        self.main_widget.next_btn.clicked.connect(self.next_page)
 
         self.main_widget.wid_about_user.edit_btn.clicked.connect(self.enable_edit)
         self.main_widget.wid_about_user.save_btn.clicked.connect(self.save_user)
@@ -37,40 +41,103 @@ class MainWindow(QMainWindow):
 
     # Каталог
     def show_films(self):
-        page_card_w = QWidget()
-        page_card_l = QGridLayout(page_card_w)
-        page_card_l.setSpacing(16)
+        self.pages = [
+            self.data[i:i + self.PER_PAGE]
+            for i in range(0, len(self.data), self.PER_PAGE)
+        ] or [[]]
 
-        for i, movie in enumerate(self.data):
-            card = QWidget()
-            card.setFixedSize(250, 460)
-            c_l = QVBoxLayout(card)
+        for movies in self.pages:
+            page = QWidget()
+            page_l = QVBoxLayout(page)
+            page_l.setContentsMargins(10, 10, 10, 10)
+            page_l.setSpacing(8)
 
-            lb_img = QLabel()
-            img_name = movie.get("poster_url") or "default.jpg"
-            pix = QtGui.QPixmap(f"resources/images/{img_name}")
-            if pix.isNull():
-                lb_img.setText("[нет изображения]")
-            else:
-                lb_img.setPixmap(pix.scaled(
-                    220, 280,
-                    QtCore.Qt.AspectRatioMode.KeepAspectRatio,
-                    QtCore.Qt.TransformationMode.SmoothTransformation
-                ))
-            c_l.addWidget(lb_img)
+            for movie in movies:
+                page_l.addWidget(self.build_movie_card(movie))
 
-            c_l.addWidget(QLabel(f"<b>{movie['title']}</b>"))
-            c_l.addWidget(QLabel(f"Длительность: {movie['duration_min']} мин"))
-            c_l.addWidget(QLabel(f"Описание: {(movie['description'] or '')[:80]}..."))
-            c_l.addStretch()
+            page_l.addStretch()
+            self.main_widget.stak.addWidget(page)
 
-            buy_btn = QPushButton("Купить билет")
-            buy_btn.clicked.connect(lambda _, m=movie: self.open_sessions(m))
-            c_l.addWidget(buy_btn)
+        self.current_page = 0
+        self.update_page()
 
-            page_card_l.addWidget(card, i // 3, i % 3)
+    def build_movie_card(self, movie):
+        card = QFrame()
+        card.setObjectName("movieCard")
+        card.setStyleSheet(
+            "#movieCard { border: 1px solid #3a3a3a; border-radius: 8px; }"
+        )
+        card.setFixedHeight(142)
 
-        self.main_widget.stak.addWidget(page_card_w)
+        card_l = QHBoxLayout(card)
+        card_l.setContentsMargins(8, 8, 10, 8)
+        card_l.setSpacing(14)
+
+        poster = QLabel()
+        poster.setFixedSize(84, 122)
+        poster.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
+        img_name = movie.get("poster_url") or "default.jpg"
+        pix = QtGui.QPixmap(f"resources/images/{img_name}")
+        if pix.isNull():
+            poster.setText("[нет изображения]")
+        else:
+            poster.setPixmap(pix.scaled(
+                84, 122,
+                QtCore.Qt.AspectRatioMode.KeepAspectRatio,
+                QtCore.Qt.TransformationMode.SmoothTransformation
+            ))
+        card_l.addWidget(poster)
+
+        info_l = QVBoxLayout()
+        info_l.setSpacing(3)
+
+        title = QLabel(f"<b>{movie['title']}</b>")
+        title_font = title.font()
+        title_font.setPointSize(title_font.pointSize() + 2)
+        title.setFont(title_font)
+        info_l.addWidget(title)
+
+        info_l.addWidget(QLabel(f"Длительность: {movie['duration_min']} мин"))
+
+        desc = QLabel(movie.get("description") or "")
+        desc.setWordWrap(True)
+        info_l.addWidget(desc)
+        info_l.addStretch()
+
+        card_l.addLayout(info_l, 1)
+
+        actions_l = QVBoxLayout()
+        actions_l.addStretch()
+        buy_btn = QPushButton("Купить билет")
+        buy_btn.setMinimumWidth(150)
+        buy_btn.clicked.connect(lambda _, m=movie: self.open_sessions(m))
+        actions_l.addWidget(buy_btn)
+        actions_l.addStretch()
+
+        card_l.addLayout(actions_l)
+        return card
+
+    def update_page(self):
+        total = len(self.pages)
+        self.current_page = max(0, min(self.current_page, total - 1))
+        self.main_widget.stak.setCurrentIndex(self.current_page)
+        self.main_widget.page_label.setText(
+            f"Страница {self.current_page + 1} из {total}"
+        )
+        self.main_widget.back_btn.setEnabled(self.current_page > 0)
+        self.main_widget.next_btn.setEnabled(self.current_page < total - 1)
+
+    def prev_page(self):
+        if self.current_page > 0:
+            self.current_page -= 1
+            self.update_page()
+            self.main_widget.scroll_area.verticalScrollBar().setValue(0)
+
+    def next_page(self):
+        if self.current_page < len(self.pages) - 1:
+            self.current_page += 1
+            self.update_page()
+            self.main_widget.scroll_area.verticalScrollBar().setValue(0)
 
     # Корзина
     def open_sessions(self, movie):
@@ -119,16 +186,19 @@ class MainWindow(QMainWindow):
         self.main_widget.wid_about_user.set_edit_mode(False)
 
         self.main_widget.scroll_area.setVisible(False)
+        self.main_widget.page_widget.setVisible(False)
         self.main_widget.wid_about_user.setVisible(True)
 
     def catalog_triggered(self):
         self.main_widget.wid_about_user.setVisible(False)
         self.main_widget.scroll_area.setVisible(True)
+        self.main_widget.page_widget.setVisible(True)
 
     def logout_triggered(self):
         self.user_id = 0
         self.main_widget.wid_about_user.setVisible(False)
         self.main_widget.scroll_area.setVisible(True)
+        self.main_widget.page_widget.setVisible(True)
         self.main_widget.menu_bar.setVisible(False)
         self.main_widget.enter_btn.setVisible(True)
 
